@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Artwork from "@/models/Artwork";
 import { getCurrentUser } from "@/lib/currentUser";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,9 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const isAdmin = currentUser.role === "admin" && searchParams.get("admin") === "true";
+    if (searchParams.get("admin") === "true" && currentUser.role !== "admin") {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
 
     await connectToDatabase();
 
@@ -49,11 +53,9 @@ export async function GET(request: Request) {
 // CREATE PROOF (ADMIN)
 export async function POST(request: Request) {
   try {
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser || currentUser.role !== "admin") {
-      return NextResponse.json({ message: "Forbidden: Admin required" }, { status: 403 });
-    }
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+    const currentUser = auth.user!;
 
     const body = await request.json();
 

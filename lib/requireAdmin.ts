@@ -24,8 +24,11 @@ export async function requireAdmin(request?: Request) {
   }
 
   const user = await getCurrentUser();
-  if (!isAdminUser(user)) {
+  if (!user) {
     return { user: null, response: NextResponse.json({ message: "Unauthorized" }, { status: 401 }) };
+  }
+  if (!isAdminUser(user)) {
+    return { user: null, response: NextResponse.json({ message: "Forbidden" }, { status: 403 }) };
   }
   return { user, response: null };
 }

@@ -3,27 +3,16 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { serializeDocument } from "@/lib/serializers";
 import Order from "@/models/Order";
 import { getCurrentUser } from "@/lib/currentUser";
+import { requireAdmin } from "@/lib/requireAdmin";
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser) {
-      return NextResponse.json(
-        { message: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    if (currentUser.role !== "admin") {
-      return NextResponse.json(
-        { message: "Forbidden: Admin access required" },
-        { status: 403 }
-      );
-    }
+    const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+  const currentUser = auth.user;
 
     const { id } = await params;
     const { status } = await request.json();

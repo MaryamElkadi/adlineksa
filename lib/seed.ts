@@ -15,12 +15,14 @@ export function ensureInitialCatalog() {
       await Product.insertMany(PRODUCTS.map(({ id, ...product }) => ({ ...product, featured: true })));
     }
     const adminExists = await User.findOne({ role: "admin" });
-    if (!adminExists) {
-      const hashedPassword = await bcrypt.hash("Adline@2026", 10);
+    const seedAdminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+    const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (!adminExists && seedAdminEmail && seedAdminPassword && seedAdminPassword.length >= 12) {
+      const hashedPassword = await bcrypt.hash(seedAdminPassword, 12);
       await User.create({
-        firstName: "Admin",
-        lastName: "User",
-        email: "admin@adlineksa.com",
+        firstName: process.env.SEED_ADMIN_FIRST_NAME?.trim() || "Admin",
+        lastName: process.env.SEED_ADMIN_LAST_NAME?.trim() || "User",
+        email: seedAdminEmail,
         password: hashedPassword,
         role: "admin",
         isVerified: true,

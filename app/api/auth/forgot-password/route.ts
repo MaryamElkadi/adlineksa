@@ -3,7 +3,8 @@ import crypto from "crypto";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
 import { sendPasswordResetEmail } from "@/lib/email";
-import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { persistentRateLimit } from "@/lib/persistentRateLimit";
 import { assertSameOrigin } from "@/lib/requestSecurity";
 
 function appBaseUrl() {
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const originError = assertSameOrigin(req);
   if (originError) return originError;
 
-  const limited = rateLimit(`forgot:${getClientIp(req)}`, 5, 15 * 60_000);
+  const limited = await persistentRateLimit(`forgot:${getClientIp(req)}`, 5, 15 * 60_000);
   if (!limited.ok) {
     return NextResponse.json(rateLimitResponse(limited.retryAfter), {
       status: 429,

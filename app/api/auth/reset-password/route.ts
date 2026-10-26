@@ -3,14 +3,15 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { connectToDatabase } from "@/lib/mongodb";
 import User from "@/models/User";
-import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { persistentRateLimit } from "@/lib/persistentRateLimit";
 import { assertSameOrigin } from "@/lib/requestSecurity";
 
 export async function POST(req: Request) {
   const originError = assertSameOrigin(req);
   if (originError) return originError;
 
-  const limited = rateLimit(`reset:${getClientIp(req)}`, 8, 15 * 60_000);
+  const limited = await persistentRateLimit(`reset:${getClientIp(req)}`, 8, 15 * 60_000);
   if (!limited.ok) {
     return NextResponse.json(rateLimitResponse(limited.retryAfter), {
       status: 429,
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
     }
 
     // Hash new password securely
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     user.password = hashedPassword;
     user.sessionVersion = (user.sessionVersion || 0) + 1;

@@ -6,7 +6,8 @@ import User from "@/models/User";
 import { connectToDatabase } from "@/lib/mongodb";
 import { createToken } from "@/lib/auth";
 import { AUTH_COOKIE_NAME, getAuthCookieOptions } from "@/lib/authCookie";
-import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { persistentRateLimit } from "@/lib/persistentRateLimit";
 import { assertSameOrigin } from "@/lib/requestSecurity";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   const originError = assertSameOrigin(req);
   if (originError) return originError;
 
-  const limited = rateLimit(`signup:${getClientIp(req)}`, 8, 60 * 60_000);
+  const limited = await persistentRateLimit(`signup:${getClientIp(req)}`, 8, 60 * 60_000);
   if (!limited.ok) {
     return NextResponse.json(rateLimitResponse(limited.retryAfter), {
       status: 429,

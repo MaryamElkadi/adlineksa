@@ -26,6 +26,9 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const isAdmin = currentUser.role === "admin" && searchParams.get("admin") === "true";
+    if (searchParams.get("admin") === "true" && currentUser.role !== "admin") {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
 
     await connectToDatabase();
 
@@ -100,6 +103,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ message: "No file provided" }, { status: 400 });
       }
 
+      const allowedTypes = new Set([
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/svg+xml",
+      ]);
+      if (!allowedTypes.has(file.type) || file.size <= 0 || file.size > 25 * 1024 * 1024) {
+        return NextResponse.json({ message: "Unsupported or oversized artwork file." }, { status: 400 });
+      }
+
       fileName = file.name;
       name = customName || file.name;
       fileSize = file.size;
@@ -135,6 +149,10 @@ export async function POST(request: Request) {
       fileType = body.fileType || "pdf";
       fileSize = Number(body.fileSize) || 0;
 
+      if (!fileUrl || typeof fileUrl !== "string" || fileUrl.length > 20_000_000) {
+        return NextResponse.json({ message: "File URL is required" }, { status: 400 });
+      }
+
       if (currentUser.role === "admin" && body.userId) {
         targetUserId = body.userId;
       }
@@ -142,6 +160,10 @@ export async function POST(request: Request) {
 
     if (!fileUrl) {
       return NextResponse.json({ message: "File URL is required" }, { status: 400 });
+    }
+
+    if (!/^[a-f\d]{24}$/i.test(String(targetUserId))) {
+      return NextResponse.json({ message: "Invalid target user." }, { status: 400 });
     }
 
     const artwork = await Artwork.create({

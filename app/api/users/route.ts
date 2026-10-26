@@ -111,7 +111,7 @@ export async function PATCH(request: Request) {
     await connectToDatabase();
     const { userId, role, isActive } = await request.json();
 
-    if (!userId) {
+    if (!userId || !/^[a-f\d]{24}$/i.test(String(userId))) {
       return NextResponse.json(
         { message: "User ID is required" },
         { status: 400 }

@@ -51,6 +51,9 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
+    if ((searchParams.get("admin") === "true" || searchParams.get("all") === "true") && !isAdminUser(currentUser)) {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
     const isAdmin = isAdminUser(currentUser) && (searchParams.get("admin") === "true" || searchParams.get("all") === "true");
     const statusFilter = searchParams.get("status") || "";
     const searchFilter = searchParams.get("search") || "";

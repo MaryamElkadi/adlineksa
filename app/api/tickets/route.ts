@@ -36,6 +36,9 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const isAdmin = currentUser.role === "admin" && searchParams.get("admin") === "true";
+    if (searchParams.get("admin") === "true" && currentUser.role !== "admin") {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
     const statusFilter = searchParams.get("status") || "";
 
     await connectToDatabase();

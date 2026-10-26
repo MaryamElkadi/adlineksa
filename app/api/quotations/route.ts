@@ -32,6 +32,9 @@ export async function GET(request: Request) {
     }
     const { searchParams } = new URL(request.url);
     const isAdminParam = searchParams.get("admin") === "true";
+    if (isAdminParam && currentUser.role !== "admin") {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
     const isAdmin = currentUser.role === "admin" && isAdminParam;
     const page = parseInt(searchParams.get('page') || '0', 10);
     const limit = parseInt(searchParams.get('limit') || '0', 10);

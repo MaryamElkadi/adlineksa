@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/currentUser";
 import { retrieveChatKnowledge } from "@/lib/chatKnowledge";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getClientIp } from "@/lib/rateLimit";
 import SiteSettings from "@/models/SiteSettings";
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -11,7 +12,7 @@ const MAX_REQUESTS_PER_WINDOW = 8;
 const requests = new Map<string, { count: number; resetAt: number }>();
 
 function getClientKey(request: Request) {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return getClientIp(request);
 }
 
 function isRateLimited(key: string) {
