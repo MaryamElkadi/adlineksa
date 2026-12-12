@@ -20,9 +20,9 @@ export async function GET(
     let product;
 
     if (mongoose.Types.ObjectId.isValid(id)) {
-      product = await Product.findById(id);
+      product = await Product.findById(id).select("-marketplaceData");
     } else {
-      product = await Product.findOne({ slug: id });
+      product = await Product.findOne({ slug: id }).select("-marketplaceData");
     }
 
     if (!product) {

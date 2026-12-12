@@ -24,7 +24,7 @@ export const Testimonials: React.FC = () => {
                   {'★'.repeat(rev.rating)}
                 </div>
                 <p className="text-xs text-slate-700 italic leading-relaxed font-medium">
-                  "{rev.comment}"
+                  &ldquo;{rev.comment}&rdquo;
                 </p>
               </div>
 

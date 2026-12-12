@@ -9,6 +9,12 @@ const QuotationSchema = new Schema(
       required: true,
       index: true,
     },
+    leadId: {
+      type: Schema.Types.ObjectId,
+      ref: "Lead",
+      default: null,
+      index: true,
+    },
 
     quoteNumber: {
       type: String,

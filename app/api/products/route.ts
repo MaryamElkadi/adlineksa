@@ -7,6 +7,7 @@ import { ensureInitialCatalog } from "@/lib/seed";
 import { generateUniqueSku, normalizeSku, isSkuDuplicateError } from "@/lib/skuGenerator";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { prepareMediaBody } from "@/lib/media";
+import { base64StubExpression, withServedImages } from "@/lib/homepageImage";
 
 const MAX_CREATION_RETRIES = 3;
 
@@ -41,18 +42,26 @@ export async function GET(request: Request) {
     }
 
     const isPaginated = Boolean(limitParam || pageParam || format === "paginated");
-    const isCompact = compactParam === "true" || (isPaginated && compactParam !== "false");
+    const isPicker = searchParams.get("fields") === "picker";
+    const isCompact = isPicker || compactParam === "true" || (isPaginated && compactParam !== "false");
+    // Card and picker listings get served image URLs instead of inline base64 data.
+    const serialize = (doc: any) => serializeDocument(isCompact ? withServedImages("products", doc) : doc);
 
-    let queryBuilder = Product.find(query).sort({ _id: -1 });
+    // One projection per mode: Mongo rejects mixing inclusion and exclusion.
+    // In list modes, base64 images are reduced to a stub inside MongoDB so the
+    // heavy data never crosses the network; withServedImages() maps it to a URL.
+    const listFields = (fields: string) => ({
+      ...Object.fromEntries(fields.split(" ").map((field) => [field, 1])),
+      image: base64StubExpression("image"),
+      ...(isPicker ? {} : { coverImage: base64StubExpression("coverImage") }),
+    });
+    const projection = isPicker
+      ? listFields("name nameAr slug categorySlug active updatedAt") // admin dropdowns: identity + thumbnail
+      : isCompact
+        ? listFields("name nameAr slug categorySlug description basePrice pricingType stock colors rating reviewCount badge featured bestseller newArrival active configurableQuantityTiers quantityTiers updatedAt")
+        : "-marketplaceData";
 
-    // Use projection for card listings to avoid returning huge documents
-    if (isCompact) {
-      queryBuilder = queryBuilder.select(
-        "name nameAr slug categorySlug description image coverImage basePrice pricingType stock colors rating reviewCount badge featured bestseller newArrival active configurableQuantityTiers quantityTiers updatedAt"
-      );
-    }
-
-    queryBuilder = queryBuilder.lean();
+    const queryBuilder = Product.find(query).select(projection).sort({ _id: -1 }).lean();
 
     if (isPaginated) {
       const page = Math.max(1, parseInt(pageParam || "1", 10));
@@ -69,7 +78,7 @@ export async function GET(request: Request) {
 
       if (format === "paginated") {
         return NextResponse.json({
-          products: items.map(serializeDocument),
+          products: items.map(serialize),
           total,
           page,
           totalPages,
@@ -77,7 +86,7 @@ export async function GET(request: Request) {
         });
       }
 
-      return NextResponse.json(items.map(serializeDocument), {
+      return NextResponse.json(items.map(serialize), {
         headers: {
           "x-total-count": total.toString(),
           "x-page": page.toString(),
@@ -88,7 +97,7 @@ export async function GET(request: Request) {
     }
 
     const products = await queryBuilder;
-    return NextResponse.json(products.map(serializeDocument));
+    return NextResponse.json(products.map(serialize));
   } catch (error) {
     console.error("Could not load products", error);
     return NextResponse.json({ message: "Could not load products" }, { status: 500 });

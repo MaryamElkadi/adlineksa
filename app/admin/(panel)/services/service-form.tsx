@@ -28,7 +28,7 @@ export function ServiceForm({ initial, id }: { initial?: Service; id?: string })
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch("/api/products")
+    fetch("/api/products?fields=picker")
       .then(async (response) => {
         if (!response.ok) throw new Error("تعذر تحميل المنتجات المرتبطة");
         setProducts(await response.json());

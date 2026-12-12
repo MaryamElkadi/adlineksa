@@ -15,13 +15,14 @@ export function createToken(payload: {
   sessionVersion: number;
 }) {
   return jwt.sign(payload, getJwtSecret(), {
+    algorithm: "HS256",
     expiresIn: "7d",
     jwtid: randomUUID(),
   });
 }
 
 export function verifyToken(token: string) {
-  const decoded = jwt.verify(token, getJwtSecret());
+  const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
   if (
     typeof decoded !== "object" ||
     decoded === null ||

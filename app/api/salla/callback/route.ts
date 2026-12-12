@@ -1,5 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/currentUser";
+import { isAdminUser } from "@/lib/roles";
 import { connectToDatabase } from "@/lib/mongodb";
 import { exchangeSallaAuthorizationCode } from "@/lib/salla";
 import SallaStore from "@/models/SallaStore";
@@ -30,6 +32,12 @@ export async function GET(request: Request) {
   const settingsUrl = new URL("/admin/settings", request.url);
   const response = NextResponse.redirect(settingsUrl);
   response.cookies.delete("salla_oauth_state");
+
+  const currentUser = await getCurrentUser();
+  if (!isAdminUser(currentUser)) {
+    settingsUrl.searchParams.set("salla", "failed");
+    return NextResponse.redirect(settingsUrl, { headers: response.headers });
+  }
 
   if (error || !code || !stateMatches(expectedState, state)) {
     settingsUrl.searchParams.set("salla", "failed");

@@ -32,7 +32,7 @@ export function ExhibitionForm({ initial, id }: { initial?: Exhibition; id?: str
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/products").then(async (response) => {
+      fetch("/api/products?fields=picker").then(async (response) => {
         if (!response.ok) throw new Error("تعذر تحميل المنتجات");
         return response.json();
       }),

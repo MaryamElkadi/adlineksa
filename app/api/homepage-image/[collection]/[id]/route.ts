@@ -9,25 +9,27 @@ import { connectToDatabase } from '@/lib/mongodb';
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext<'/api/homepage-image/[collection]/[id]'>,
 ) {
   const { collection, id } = await context.params;
   if (!['products', 'categories', 'services', 'exhibitions'].includes(collection) || !mongoose.isValidObjectId(id)) {
     return NextResponse.json({ message: 'Image not found' }, { status: 404 });
   }
+  const wantsCover = new URL(request.url).searchParams.get('field') === 'cover' && collection !== 'categories';
+  const field = wantsCover ? 'coverImage' : 'image';
 
   try {
     await connectToDatabase();
-    const document = collection === 'products'
-      ? await Product.findById(id).select('image').lean()
+    const document: { image?: unknown; coverImage?: unknown } | null = collection === 'products'
+      ? await Product.findById(id).select(field).lean()
       : collection === 'categories'
         ? await Category.findById(id).select('image').lean()
         : collection === 'services'
-          ? await Service.findById(id).select('image').lean()
-          : await Exhibition.findById(id).select('image').lean();
+          ? await Service.findById(id).select(field).lean()
+          : await Exhibition.findById(id).select(field).lean();
 
-    const image = document?.image;
+    const image = document?.[field];
     const match = typeof image === 'string'
       ? /^data:(image\/(?:jpe?g|png|webp|avif|gif));base64,([a-z\d+/=\s]+)$/i.exec(image)
       : null;

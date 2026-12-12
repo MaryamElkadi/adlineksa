@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Tooling and scratch folders, not part of the site.
+    ".agents/**",
+    "tmp/**",
   ]),
 ]);
 

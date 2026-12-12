@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import QRCode from 'qrcode';
 
 export function ProductsQrCode() {
@@ -48,9 +49,9 @@ export function ProductsQrCode() {
           </a>
         </>
       ) : (
-        <a href="/products" className="mt-3 inline-block text-xs font-bold text-amber-600 hover:text-amber-700">
+        <Link href="/products" className="mt-3 inline-block text-xs font-bold text-amber-600 hover:text-amber-700">
           تصفح المنتجات
-        </a>
+        </Link>
       )}
     </section>
   );

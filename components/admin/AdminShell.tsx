@@ -20,6 +20,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     { href: '/admin/hero', label: '🖼️ محتوى الـ Hero' },
     { href: '/admin/categories', label: '📂 الفئات' },
     { href: '/admin/customers', label: '👥 ملفات العملاء' },
+    { href: '/admin/crm', label: '📈 إدارة العملاء والمبيعات' },
     { href: '/admin/marketplaces', label: '🌐 الأسواق والمنصات' },
     { href: '/admin/cms', label: '🌐 إدارة المحتوى والبنرات' },
     { href: '/admin/marketing', label: '🏷️ التسويق وكوبونات الخصم' },

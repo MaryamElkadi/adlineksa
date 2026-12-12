@@ -179,7 +179,7 @@ async function handleSubmit(e: React.FormEvent) {
           </Link>
 
           <div className="mt-5 text-slate-600">
-            Don't have an account?
+            Don&apos;t have an account?
           </div>
 
           <Link
