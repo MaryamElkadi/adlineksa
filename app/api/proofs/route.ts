@@ -98,7 +98,7 @@ export async function POST(request: Request) {
       userId: body.userId,
       title: "بروفة تصميم جديدة 🔍",
       message: `تم رفع بروفة تصميم جديدة (${body.name}) بانتظار مراجعتك واعتمادك.`,
-      link: "/dashboard",
+      link: "/dashboard?tab=proofs",
       type: "proof",
     });
 

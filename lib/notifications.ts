@@ -1,4 +1,5 @@
 import Notification from "@/models/Notification";
+import User from "@/models/User";
 import { connectToDatabase } from "@/lib/mongodb";
 
 interface CreateNotificationParams {
@@ -28,5 +29,34 @@ export async function createNotification({
     });
   } catch (error) {
     console.error("CREATE NOTIFICATION ERROR:", error);
+  }
+}
+
+/** Sends the same notification to every active admin account. */
+export async function notifyAdmins({
+  title,
+  message,
+  link = "/admin",
+  type = "system",
+}: Omit<CreateNotificationParams, "userId">) {
+  try {
+    await connectToDatabase();
+    const admins = await User.find({ role: "admin", isActive: { $ne: false } })
+      .select("_id")
+      .lean();
+    if (!admins.length) return;
+
+    await Notification.insertMany(
+      admins.map((admin) => ({
+        userId: admin._id,
+        title,
+        message,
+        link,
+        type,
+        read: false,
+      }))
+    );
+  } catch (error) {
+    console.error("NOTIFY ADMINS ERROR:", error);
   }
 }

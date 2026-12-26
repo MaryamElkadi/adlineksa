@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/currentUser";
 import { ensureInitialCatalog } from "@/lib/seed";
 import { escapeRegex } from "@/lib/requestSecurity";
 import { isAdminUser } from "@/lib/roles";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -382,6 +383,23 @@ export async function POST(request: Request) {
       },
       paymentMethod: body.paymentMethod,
     });
+
+    await Promise.all([
+      notifyAdmins({
+        title: "طلب جديد 📦",
+        message: `طلب جديد رقم ${order.orderNumber} من ${body.customer.fullName.trim()} بقيمة ${orderTotal} ر.س.`,
+        link: "/admin/orders",
+        type: "order",
+      }),
+      currentUser &&
+        createNotification({
+          userId: currentUser._id.toString(),
+          title: "تم استلام طلبك",
+          message: `استلمنا طلبك رقم ${order.orderNumber} وسنبلغك عند أي تحديث.`,
+          link: "/dashboard?tab=orders",
+          type: "order",
+        }),
+    ]);
 
     return NextResponse.json(
       serializeOrder(order),

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Artwork from "@/models/Artwork";
 import { getCurrentUser } from "@/lib/currentUser";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +89,13 @@ export async function PATCH(
           userId: proof.userId.toString(),
           title: "تم اعتماد بروفة التصميم ✓",
           message: `شكراً لك! تم اعتماد بروفة التصميم (${proof.name}) وسيتم نقل الطلب لمرحلة الطباعة.`,
-          link: "/dashboard",
+          link: "/dashboard?tab=proofs",
+          type: "proof",
+        });
+        await notifyAdmins({
+          title: "تم اعتماد بروفة 🎨",
+          message: `اعتمد العميل بروفة التصميم (${proof.name}).`,
+          link: "/admin/proofs",
           type: "proof",
         });
 
@@ -105,7 +111,13 @@ export async function PATCH(
           userId: proof.userId.toString(),
           title: "تم تقديم طلب تعديل البروفة 📝",
           message: `تم إرسال ملاحظاتك حول بروفة (${proof.name}) إلى فريق التصميم.`,
-          link: "/dashboard",
+          link: "/dashboard?tab=proofs",
+          type: "proof",
+        });
+        await notifyAdmins({
+          title: "طلب تعديل بروفة 📝",
+          message: `طلب العميل تعديل بروفة (${proof.name}): ${proof.revisionNote}`,
+          link: "/admin/proofs",
           type: "proof",
         });
 
@@ -141,7 +153,7 @@ export async function PATCH(
         userId: proof.userId.toString(),
         title: `تحديث بروفة التصميم (الإصدار v${nextVersion})`,
         message: `قام المصمم برفع تعديل جديد لبروفة (${proof.name}) v${nextVersion}. يرجى المراجعة.`,
-        link: "/dashboard",
+        link: "/dashboard?tab=proofs",
         type: "proof",
       });
     } else {

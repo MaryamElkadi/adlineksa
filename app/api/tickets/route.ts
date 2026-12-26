@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Ticket from "@/models/Ticket";
 import { getCurrentUser } from "@/lib/currentUser";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -137,7 +137,14 @@ export async function POST(request: Request) {
       userId: currentUser._id.toString(),
       title: "تم إنشاء تذكرة الدعم الفني",
       message: `تذكرة الدعم رقم ${ticketNumber} مفتوحة وسيتم الرد عليك قريباً.`,
-      link: "/dashboard",
+      link: "/dashboard?tab=tickets",
+      type: "ticket",
+    });
+
+    await notifyAdmins({
+      title: "تذكرة دعم جديدة 💬",
+      message: `تذكرة رقم ${ticketNumber} من ${senderName}: ${ticket.subject}`,
+      link: "/admin/tickets",
       type: "ticket",
     });
 

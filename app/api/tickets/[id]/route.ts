@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Ticket from "@/models/Ticket";
 import { getCurrentUser } from "@/lib/currentUser";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
+
+const STATUS_LABELS: Record<string, string> = {
+  Open: "مفتوحة",
+  "In Progress": "قيد المعالجة",
+  Resolved: "تم الحل",
+  Closed: "مغلقة",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -136,7 +143,14 @@ export async function POST(
         userId: ticket.userId.toString(),
         title: "رد جديد على تذكرة الدعم",
         message: `قام فريق الدعم بالرد على تذكرتك رقم (${ticket.ticketNumber}).`,
-        link: "/dashboard",
+        link: "/dashboard?tab=tickets",
+        type: "ticket",
+      });
+    } else if (currentUser.role !== "admin") {
+      await notifyAdmins({
+        title: "رد جديد من عميل 💬",
+        message: `رد جديد من ${senderName} على التذكرة رقم ${ticket.ticketNumber}: ${ticket.subject}`,
+        link: "/admin/tickets",
         type: "ticket",
       });
     }
@@ -179,6 +193,7 @@ export async function PATCH(
       return NextResponse.json({ message: "Forbidden" }, { status: 403 });
     }
 
+    const previousStatus = ticket.status;
     const customerStatuses = new Set(["Closed", "Open"]);
     const adminStatuses = new Set(["Open", "In Progress", "Resolved", "Closed"]);
     if (body.status) {
@@ -191,6 +206,16 @@ export async function PATCH(
     if (body.priority && currentUser.role === "admin") ticket.priority = body.priority;
 
     await ticket.save();
+
+    if (currentUser.role === "admin" && ticket.status !== previousStatus) {
+      await createNotification({
+        userId: ticket.userId.toString(),
+        title: "تحديث حالة تذكرة الدعم",
+        message: `حالة تذكرتك رقم ${ticket.ticketNumber} الآن: ${STATUS_LABELS[ticket.status]}.`,
+        link: "/dashboard?tab=tickets",
+        type: "ticket",
+      });
+    }
 
     return NextResponse.json(sanitizeTicket(ticket, currentUser.role === "admin"));
   } catch (error) {

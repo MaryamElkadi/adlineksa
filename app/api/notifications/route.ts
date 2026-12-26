@@ -42,7 +42,8 @@ export async function GET() {
   }
 }
 
-export async function PATCH() {
+/** Marks one notification as read when an `id` is sent, otherwise all of them. */
+export async function PATCH(request: Request) {
   try {
     const currentUser = await getCurrentUser();
 
@@ -50,10 +51,16 @@ export async function PATCH() {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
+    const body = await request.json().catch(() => null);
+    const id = body?.id;
+    if (id !== undefined && (typeof id !== "string" || !/^[a-f\d]{24}$/i.test(id))) {
+      return NextResponse.json({ message: "Invalid notification id" }, { status: 400 });
+    }
+
     await connectToDatabase();
 
     await Notification.updateMany(
-      { userId: currentUser._id, read: false },
+      { userId: currentUser._id, read: false, ...(id ? { _id: id } : {}) },
       { read: true }
     );
 

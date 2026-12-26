@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Quotation from "@/models/Quotation";
 import { getCurrentUser } from "@/lib/currentUser";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +99,13 @@ export async function PATCH(
       if (body.status === "Accepted" || body.status === "Rejected") {
         quotation.status = body.status;
         await quotation.save();
+        const accepted = body.status === "Accepted";
+        await notifyAdmins({
+          title: accepted ? "تم قبول عرض السعر ✓" : "تم رفض عرض السعر",
+          message: `${accepted ? "تم قبول" : "تم رفض"} عرض السعر رقم ${quotation.quoteNumber} من العميل ${quotation.name}.`,
+          link: "/admin/quotations",
+          type: "quote",
+        });
         return NextResponse.json(sanitizeQuotation(quotation, false));
       }
 
@@ -109,6 +116,8 @@ export async function PATCH(
     }
 
     // Admin updates
+    const previousStatus = quotation.status;
+    const previousPrice = quotation.quotationPrice;
     if (body.quotationPrice !== undefined) {
       const price = Number(body.quotationPrice) || 0;
       const vat = Math.round(price * 0.15 * 100) / 100;
@@ -124,13 +133,23 @@ export async function PATCH(
 
     await quotation.save();
 
-    // Send customer notification when price is set
-    if (body.status === "Quoted" || (body.quotationPrice && body.quotationPrice > 0)) {
+    // The admin form resends every field on save, so only notify on a real change.
+    const priceChanged = quotation.quotationPrice > 0 && quotation.quotationPrice !== previousPrice;
+    const statusChanged = quotation.status !== previousStatus;
+    if (statusChanged && quotation.status === "Rejected") {
+      await createNotification({
+        userId: quotation.userId.toString(),
+        title: "تحديث طلب التسعير",
+        message: `نعتذر، تعذر قبول طلب التسعير (${quotation.quoteNumber || "RFQ"}).`,
+        link: "/dashboard?tab=quotes",
+        type: "quote",
+      });
+    } else if (quotation.quotationPrice > 0 && (priceChanged || (statusChanged && quotation.status === "Quoted"))) {
       await createNotification({
         userId: quotation.userId.toString(),
         title: "تم صدور عرض السعر",
         message: `تم تحديد سعر طلب التسعير (${quotation.quoteNumber || "RFQ"}) بمبلغ ${quotation.totalPrice} ر.س (شامل الضريبة).`,
-        link: "/dashboard",
+        link: "/dashboard?tab=quotes",
         type: "quote",
       });
     }
