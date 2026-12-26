@@ -4,6 +4,15 @@ import { serializeDocument } from "@/lib/serializers";
 import Order from "@/models/Order";
 import { getCurrentUser } from "@/lib/currentUser";
 import { requireAdmin } from "@/lib/requireAdmin";
+import { createNotification } from "@/lib/notifications";
+
+const STATUS_LABELS: Record<string, string> = {
+  Pending: "قيد الانتظار",
+  "In Production": "قيد الإنتاج",
+  Shipped: "تم الشحن",
+  Delivered: "تم التوصيل",
+  Cancelled: "ملغي",
+};
 
 export async function PATCH(
   request: Request,
@@ -33,17 +42,29 @@ export async function PATCH(
     }
 
     await connectToDatabase();
-    const updatedOrder = await Order.findByIdAndUpdate(
+    const previousOrder = await Order.findByIdAndUpdate(
       id,
       { status },
-      { returnDocument: "after" }
+      { returnDocument: "before" }
     );
+    const updatedOrder = previousOrder && (await Order.findById(id));
 
     if (!updatedOrder) {
       return NextResponse.json(
         { message: "Order not found" },
         { status: 404 }
       );
+    }
+
+    // Guest orders have no account to notify.
+    if (updatedOrder.userId && previousOrder.status !== status) {
+      await createNotification({
+        userId: updatedOrder.userId.toString(),
+        title: "تحديث حالة طلبك",
+        message: `حالة طلبك رقم ${updatedOrder.orderNumber} الآن: ${STATUS_LABELS[status]}.`,
+        link: "/dashboard?tab=orders",
+        type: "order",
+      });
     }
 
     return NextResponse.json(serializeDocument(updatedOrder));

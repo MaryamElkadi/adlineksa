@@ -45,7 +45,7 @@ export default function QuotationsPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const res = await fetch("/api/quotations");
+      const res = await fetch("/api/quotations?admin=true");
       const data = await res.json();
       setQuotations(data);
     } catch {

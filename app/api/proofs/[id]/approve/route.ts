@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Artwork from "@/models/Artwork";
 import { getCurrentUser } from "@/lib/currentUser";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +41,18 @@ export async function PATCH(
       userId: proof.userId.toString(),
       title: "تم اعتماد بروفة التصميم ✓",
       message: `شكراً لك! تم اعتماد بروفة التصميم (${proof.name}) وسيتم نقل الطلب لمرحلة الطباعة.`,
-      link: "/dashboard",
+      link: "/dashboard?tab=proofs",
       type: "proof",
     });
+
+    if (currentUser.role !== "admin") {
+      await notifyAdmins({
+        title: "تم اعتماد بروفة 🎨",
+        message: `اعتمد العميل بروفة التصميم (${proof.name}).`,
+        link: "/admin/proofs",
+        type: "proof",
+      });
+    }
 
     const result = proof.toObject ? proof.toObject() : proof;
 

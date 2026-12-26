@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Quotation from "@/models/Quotation";
 import { getCurrentUser } from "@/lib/currentUser";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,8 @@ export async function GET(request: Request) {
     await connectToDatabase();
     const query: any = {};
     if (!isAdmin) query.userId = currentUser._id;
-    // Projection: only fields needed for listing
-    const projection = { _id: 1, quoteNumber: 1, title: 1, category: 1, quantity: 1, status: 1, createdAt: 1, userId: 1 };
+    // The admin table shows the full request; customers only need the listing fields.
+    const projection: Record<string, number> = isAdmin ? {} : { _id: 1, quoteNumber: 1, title: 1, category: 1, quantity: 1, status: 1, createdAt: 1, userId: 1 };
     if (page > 0 && limit > 0) {
       const total = await Quotation.countDocuments(query);
       const totalPages = Math.ceil(total / limit);
@@ -108,12 +108,18 @@ export async function POST(request: Request) {
       status: "Pending",
     });
 
-    // Notify admin
+    await notifyAdmins({
+      title: "طلب تسعير جديد 🏷️",
+      message: `طلب تسعير رقم ${quoteNumber} من ${quotation.name}: ${quotation.title}`,
+      link: "/admin/quotations",
+      type: "quote",
+    });
+
     await createNotification({
-      userId: currentUser._id,
+      userId: currentUser._id.toString(),
       title: "تم استلام طلب التسعير",
       message: `طلب التسعير رقم ${quoteNumber} قيد الدراسة من قِبل الفريق الفني.`,
-      link: "/dashboard",
+      link: "/dashboard?tab=quotes",
       type: "quote",
     });
 

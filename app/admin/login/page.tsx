@@ -29,6 +29,8 @@ export default function AdminLoginPage() {
           setError('هذا الحساب لا يملك صلاحيات مدير النظام.');
           return;
         }
+        localStorage.setItem('user', JSON.stringify(data.user));
+        window.dispatchEvent(new Event('auth-change'));
         router.push('/admin');
         router.refresh();
       } else {

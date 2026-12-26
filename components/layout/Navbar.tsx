@@ -8,6 +8,7 @@ import { ShoppingBag, LayoutDashboard, User, LogOut, Home, Menu, Search, Truck }
 
 import { useCart } from '@/hooks/useCart';
 import { MobileMenu } from './MobileMenu';
+import { NotificationBell } from './NotificationBell';
 
 export const Navbar: React.FC = () => {
   const { itemCount } = useCart();
@@ -142,6 +143,8 @@ export const Navbar: React.FC = () => {
             >
               <Search className="w-4 h-4" />
             </button>
+
+            <NotificationBell signedIn={Boolean(user)} />
 
             {/* Cart */}
             <Link

@@ -9,6 +9,7 @@ import { AUTH_COOKIE_NAME, getAuthCookieOptions } from "@/lib/authCookie";
 import { getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { persistentRateLimit } from "@/lib/persistentRateLimit";
 import { assertSameOrigin } from "@/lib/requestSecurity";
+import { notifyAdmins } from "@/lib/notifications";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -86,6 +87,12 @@ export async function POST(req: Request) {
       phone: typeof phone === "string" ? phone.trim().slice(0, 30) : "",
       password: hashedPassword,
       role: "user",
+    });
+
+    await notifyAdmins({
+      title: "عميل جديد 👤",
+      message: `سجّل حساب جديد: ${user.firstName} ${user.lastName} (${user.email}).`,
+      link: "/admin/customers",
     });
 
     const token = createToken({

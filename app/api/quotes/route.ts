@@ -2,14 +2,16 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import Quotation from "@/models/Quotation";
 import { getCurrentUserId } from "@/lib/currentUser";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 function serializeQuotation(quotation: any) {
-  const value = quotation.toObject();
+  const value = quotation.toObject ? quotation.toObject() : quotation;
 
   return {
     ...value,
     _id: value._id.toString(),
     id: value._id.toString(),
+    number: value.quoteNumber,
   };
 }
 
@@ -31,7 +33,7 @@ export async function GET(request: Request) {
     const page = parseInt(searchParams.get('page') || '0', 10);
     const limit = parseInt(searchParams.get('limit') || '0', 10);
     // Projection: only fields needed for listings
-    const projection = { _id: 1, title: 1, createdAt: 1, status: 1, userId: 1 };
+    const projection = { _id: 1, quoteNumber: 1, title: 1, specs: 1, material: 1, quantity: 1, quotationPrice: 1, createdAt: 1, status: 1, userId: 1 };
     // Base query with projection, sorting, and lean for plain objects
     let quotationsQuery = Quotation.find({ userId }, projection).sort({ createdAt: -1 }).lean();
     if (page > 0 && limit > 0) {
@@ -88,6 +90,7 @@ export async function POST(request: Request) {
     const user = await User.findById(userId);
 
     const quotation = await Quotation.create({
+      quoteNumber: `RFQ-${Date.now().toString().slice(-8)}`,
       title: String(body.title || body.name || "طلب تسعير").slice(0, 200),
       specs: String(body.specs || body.details || "").slice(0, 4000),
       name: String(body.name || (user ? `${user.firstName} ${user.lastName}` : "عميل")).slice(0, 120),
@@ -102,6 +105,22 @@ export async function POST(request: Request) {
       userId,
       status: "Pending",
     });
+
+    await Promise.all([
+      notifyAdmins({
+        title: "طلب تسعير جديد 🏷️",
+        message: `طلب تسعير رقم ${quotation.quoteNumber} من ${quotation.name}: ${quotation.title}`,
+        link: "/admin/quotations",
+        type: "quote",
+      }),
+      createNotification({
+        userId,
+        title: "تم استلام طلب التسعير",
+        message: `طلب التسعير رقم ${quotation.quoteNumber} قيد الدراسة من قِبل الفريق الفني.`,
+        link: "/dashboard?tab=quotes",
+        type: "quote",
+      }),
+    ]);
 
     return NextResponse.json(
       serializeQuotation(quotation),
